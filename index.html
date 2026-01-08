@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galactic Division - Campaign Mode</title>
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #bc13fe;
+            --neon-green: #0aff0a;
+            --neon-red: #ff3333;
+            --neon-yellow: #f0e68c;
+            --bg-color: #0b0d17;
+            --panel-bg: rgba(20, 24, 40, 0.95);
+            --text-color: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Courier New', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* --- Side Panel (Progress Bar) --- */
+        #side-panel {
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 80vh;
+            width: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 50;
+        }
+
+        .planet-icon {
+            font-size: 40px;
+            z-index: 2;
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        #progress-track {
+            position: relative;
+            flex-grow: 1;
+            width: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 10px 0;
+            border-radius: 3px;
+            border: 1px solid rgba(0, 243, 255, 0.3);
+        }
+
+        #mini-rocket {
+            position: absolute;
+            left: 50%;
+            bottom: 0%; 
+            transform: translateX(-50%) translateY(50%);
+            font-size: 30px;
+            transition: bottom 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 0 5px var(--neon-green));
+            z-index: 10;
+        }
+
+        #progress-text {
+            color: var(--neon-blue);
+            font-size: 14px;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+
+        /* Achtergrond Sterren */
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.8;
+            animation: twinkle 2s infinite ease-in-out alternate;
+            z-index: 1;
+        }
+
+        @keyframes twinkle {
+            from { opacity: 0.2; }
+            to { opacity: 1; }
+        }
+
+        .screen {
+            position: relative;
+            z-index: 10;
+            background: var(--panel-bg);
+            padding: 40px;
+            border: 2px solid var(--neon-blue);
+            border-radius: 15px;
+            box-shadow: 0 0 20px var(--neon-blue);
+            text-align: center;
+            min-width: 350px;
+            max-width: 850px;
+            width: 90%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-left: 100px;
+        }
+
+        .hidden { display: none !important; }
+
+        h1 {
+            margin-top: 0;
+            text-shadow: 0 0 10px var(--neon-pink);
+            font-size: 28px;
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            font-size: 18px;
+            color: var(--neon-green);
+            margin-bottom: 30px;
+        }
+
+        .mission-log {
+            border: 1px dashed var(--neon-green);
+            padding: 20px;
+            margin-bottom: 20px;
+            color: var(--neon-green);
+            text-align: left;
+            line-height: 1.6;
+            font-size: 18px;
+            background: rgba(10, 255, 10, 0.05);
+        }
+
+        .extraction-area {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            font-size: 24px;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+        }
+
+        button {
+            background: transparent;
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            padding: 12px 25px;
+            font-size: 18px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            font-family: inherit;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+
+        button:hover {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        button.extreme-btn {
+            color: var(--neon-red);
+            border-color: var(--neon-red);
+        }
+        
+        button.extreme-btn:hover {
+            background: var(--neon-red);
+            color: white;
+            box-shadow: 0 0 20px var(--neon-red);
+        }
+
+        button.action-btn {
+            background: var(--neon-green);
+            color: black;
+            border-color: var(--neon-green);
+            margin-top: 20px;
+        }
+        
+        button.action-btn:hover {
+            background: white;
+            box-shadow: 0 0 15px var(--neon-green);
+        }
+
+        /* GRID */
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(28, 30px);
+            gap: 2px;
+            font-size: 24px;
+            font-weight: bold;
+            justify-content: center;
+            margin: 20px 0;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .cell {
+            height: 35px;
+            width: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative; 
+            z-index: 2; 
+        }
+
+        .line {
+            grid-column: 1 / -1;
+            height: 2px;
+            background-color: var(--neon-pink);
+            margin: 2px 0;
+            align-self: center;
+            z-index: 1;
+        }
+
+        .vertical-connector {
+            width: 2px;
+            background-color: var(--neon-blue); 
+            justify-self: center; 
+            z-index: 1;
+            opacity: 0.7; 
+        }
+
+        #input-area { margin-top: 20px; }
+
+        #instruction {
+            margin-bottom: 15px;
+            font-size: 18px;
+            color: var(--neon-yellow);
+            min-height: 40px;
+            text-shadow: 0 0 5px rgba(240, 230, 140, 0.5);
+        }
+
+        input[type="number"] {
+            background: black;
+            border: 2px solid var(--neon-pink);
+            color: white;
+            font-size: 20px;
+            padding: 5px;
+            width: 80px;
+            text-align: center;
+            border-radius: 5px;
+            outline: none;
+        }
+        
+        .story-input {
+            width: 100px !important;
+            border-color: var(--neon-green) !important;
+        }
+
+        /* Grote raket animatie einde level */
+        #rocket-container {
+            position: absolute;
+            bottom: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 80px;
+            transition: bottom 3s ease-in;
+            z-index: 100;
+        }
+
+        .launch { bottom: 120vh !important; }
+
+        .feedback {
+            font-size: 16px;
+            height: 25px;
+            margin-top: 10px;
+            color: #ff4444;
+        }
+        
+        .feedback.success { color: var(--neon-green); }
+
+    </style>
+</head>
+<body>
+
+    <div id="rocket-container">🚀</div>
+
+    <div id="side-panel" class="hidden">
+        <div class="planet-icon" id="target-planet">🪐</div>
+        <div id="progress-track">
+            <div id="mini-rocket">🚀</div>
+        </div>
+        <div class="planet-icon">🌍</div>
+        <div id="progress-text">0 / 5</div>
+    </div>
+
+    <div id="start-screen" class="screen">
+        <h1>GALACTIC DIVISION</h1>
+        <h2>Kies je missie</h2>
+        <div class="btn-group">
+            <button onclick="startSeries('easy')">Piloot (5 missies)</button>
+            <button onclick="startSeries('medium')">Commandant (8 missies)</button>
+            <button onclick="startSeries('hard')">Admiraal (10 missies)</button>
+            <button onclick="startSeries('extreme')" class="extreme-btn">Keizer (12 missies)</button>
+        </div>
+    </div>
+
+    <div id="story-screen" class="screen hidden">
+        <h1>INKOMEND BERICHT...</h1>
+        <div class="mission-log" id="mission-text"></div>
+        
+        <p>Welke som hoort hierbij?</p>
+        
+        <div class="extraction-area">
+            <input type="number" id="extract-dividend" class="story-input" placeholder="Groot">
+            <span> : </span>
+            <input type="number" id="extract-divisor" class="story-input" placeholder="Klein">
+        </div>
+        <div id="story-feedback" class="feedback"></div>
+        <button class="action-btn" onclick="checkStoryInput()">START SOM</button>
+    </div>
+
+    <div id="game-screen" class="screen hidden">
+        <h1 id="level-title">LEVEL 1</h1>
+        
+        <div id="grid" class="calc-grid"></div>
+
+        <div id="instruction">Instructie laden...</div>
+        
+        <div id="input-area">
+            <input type="number" id="user-input" placeholder="?" autocomplete="off">
+            <button class="action-btn" style="margin-top:0;" onclick="checkStep()">CHECK</button>
+        </div>
+        <div id="feedback" class="feedback"></div>
+
+        <button id="next-level-btn" class="action-btn hidden" onclick="nextMission()">VOLGENDE MISSIE</button>
+        <button id="finish-series-btn" class="action-btn hidden" onclick="returnToMenu()">TERUG NAAR AARDE</button>
+        
+        <button onclick="returnToMenu()" style="margin-top: 20px; font-size: 14px; border-color: #555; color: #aaa;">Stoppen</button>
+    </div>
+
+<script>
+    let dividend, divisor, quotient, remainder;
+    let steps = [];
+    let digits = [];
+    let currentDifficulty = 'easy';
+    
+    // PROGRESSIE VARIABELEN
+    let missionsCompleted = 0;
+    let missionsTarget = 5;
+    const targetPlanets = ["🪐", "🌑", "🌕", "🌞", "⭐", "☄️", "👾", "🌌"];
+
+    const storyTemplates = [
+        "Kapitein! We hebben <strong>{D}</strong> liter raketbrandstof. Elke sprong kost <strong>{d}</strong> liter. Hoeveel sprongen?",
+        "Radar ziet <strong>{D}</strong> asteroïden. Onze laser vernietigt er <strong>{d}</strong> per minuut. Hoeveel minuten nodig?",
+        "We vervoeren <strong>{D}</strong> alien-eitjes. Er passen <strong>{d}</strong> in één kist. Aantal kisten?",
+        "Buit: <strong>{D}</strong> munten. Verdelen over <strong>{d}</strong> mensen. Hoeveel per persoon?",
+        "Afstand: <strong>{D}</strong> lichtjaar. Snelheid: <strong>{d}</strong> lichtjaar/dag. Reisduur?"
+    ];
+
+    function createStars() {
+        for(let i=0; i<60; i++) {
+            let star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 100 + 'vw';
+            star.style.top = Math.random() * 100 + 'vh';
+            let size = Math.random() * 3;
+            star.style.width = size + 'px';
+            star.style.height = size + 'px';
+            star.style.animationDuration = (Math.random() * 2 + 1) + 's';
+            document.body.appendChild(star);
+        }
+    }
+
+    function startSeries(difficulty) {
+        currentDifficulty = difficulty;
+        missionsCompleted = 0;
+
+        if (difficulty === 'easy') missionsTarget = 5;
+        if (difficulty === 'medium') missionsTarget = 8;
+        if (difficulty === 'hard') missionsTarget = 10;
+        if (difficulty === 'extreme') missionsTarget = 12;
+
+        const randomPlanet = targetPlanets[Math.floor(Math.random() * targetPlanets.length)];
+        document.getElementById('target-planet').innerText = randomPlanet;
+
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('side-panel').classList.remove('hidden');
+        updateProgressBar();
+
+        startSingleMission();
+    }
+
+    function startSingleMission() {
+        generateMath();
+
+        if (Math.random() > 0.3) { 
+            showStoryScreen();
+        } else {
+            showGameScreen();
+        }
+    }
+
+    function returnToMenu() {
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('story-screen').classList.add('hidden');
+        document.getElementById('start-screen').classList.remove('hidden');
+        document.getElementById('side-panel').classList.add('hidden'); 
+        
+        const rocket = document.getElementById('rocket-container');
+        rocket.classList.remove('launch');
+        rocket.style.bottom = "-100px";
+        
+        document.getElementById('next-level-btn').classList.add('hidden');
+        document.getElementById('finish-series-btn').classList.add('hidden');
+    }
+
+    function nextMission() {
+        const rocket = document.getElementById('rocket-container');
+        rocket.classList.remove('launch');
+        rocket.style.bottom = "-100px";
+        document.getElementById('next-level-btn').classList.add('hidden');
+        
+        startSingleMission();
+    }
+
+    function updateProgressBar() {
+        let percentage = (missionsCompleted / missionsTarget) * 100;
+        if (percentage > 100) percentage = 100;
+        
+        document.getElementById('mini-rocket').style.bottom = percentage + "%";
+        document.getElementById('progress-text').innerText = `${missionsCompleted} / ${missionsTarget}`;
+    }
+
+    function showStoryScreen() {
+        document.getElementById('story-screen').classList.remove('hidden');
+        document.getElementById('story-feedback').innerText = "";
+        document.getElementById('extract-dividend').value = "";
+        document.getElementById('extract-divisor').value = "";
+        
+        const template = storyTemplates[Math.floor(Math.random() * storyTemplates.length)];
+        let story = template.replace('{D}', dividend).replace('{d}', divisor);
+        
+        document.getElementById('mission-text').innerHTML = story;
+    }
+
+    function checkStoryInput() {
+        const userDiv = parseInt(document.getElementById('extract-dividend').value);
+        const userDivisor = parseInt(document.getElementById('extract-divisor').value);
+        const feedback = document.getElementById('story-feedback');
+
+        if (isNaN(userDiv) || isNaN(userDivisor)) {
+            feedback.innerText = "Vul beide vakjes in!";
+            return;
+        }
+
+        if (userDiv === dividend && userDivisor === divisor) {
+            feedback.className = "feedback success";
+            feedback.innerText = "Data geanalyseerd! Start de motoren.";
+            setTimeout(() => {
+                document.getElementById('story-screen').classList.add('hidden');
+                showGameScreen();
+            }, 1000);
+        } else if (userDiv === divisor && userDivisor === dividend) {
+            feedback.className = "feedback";
+            feedback.innerText = "Volgorde: Groot getal : Klein getal.";
+        } else {
+            feedback.className = "feedback";
+            feedback.innerText = "Kijk goed naar de getallen.";
+        }
+    }
+
+    // --- LOGICA VOOR DE REKENSOM ---
+
+    function generateMath() {
+        let divMin, divMax, quotMin, quotMax;
+        let effectiveDifficulty = currentDifficulty;
+
+        // BOSS BATTLE LOGIC
+        if (missionsCompleted === missionsTarget - 1) {
+            if (currentDifficulty === 'easy') effectiveDifficulty = 'medium';
+            else if (currentDifficulty === 'medium') effectiveDifficulty = 'hard';
+            else if (currentDifficulty === 'hard') effectiveDifficulty = 'extreme';
+        }
+
+        if (effectiveDifficulty === 'easy') {
+            divMin = 3; divMax = 9;        
+            quotMin = 12; quotMax = 50;    
+        } else if (effectiveDifficulty === 'medium') {
+            divMin = 11; divMax = 19;      
+            quotMin = 20; quotMax = 80;
+        } else if (effectiveDifficulty === 'hard') {
+            divMin = 21; divMax = 50;      
+            quotMin = 50; quotMax = 300; 
+        } else if (effectiveDifficulty === 'extreme') {
+            divMin = 50; divMax = 99;      
+            quotMin = 1000; quotMax = 9999; 
+            
+            if (currentDifficulty === 'extreme' && missionsCompleted === missionsTarget - 1) {
+                 divMin = 75; divMax = 99; 
+                 quotMin = 5000; quotMax = 9999; 
+            }
+        }
+
+        divisor = Math.floor(Math.random() * (divMax - divMin + 1)) + divMin;
+        quotient = Math.floor(Math.random() * (quotMax - quotMin + 1)) + quotMin;
+        
+        let minRest = 1;
+        let maxRest = divisor - 1;
+        remainder = Math.floor(Math.random() * (maxRest - minRest + 1)) + minRest;
+
+        dividend = (divisor * quotient) + remainder;
+        digits = dividend.toString().split('').map(Number);
+    }
+
+    function showGameScreen() {
+        document.getElementById('game-screen').classList.remove('hidden');
+        
+        let titleElement = document.getElementById('level-title');
+        let title = "LEVEL: PILOOT";
+        let isBoss = (missionsCompleted === missionsTarget - 1);
+
+        if(currentDifficulty === 'medium') title = "LEVEL: COMMANDANT";
+        if(currentDifficulty === 'hard') title = "LEVEL: ADMIRAAL";
+        if(currentDifficulty === 'extreme') title = "LEVEL: KEIZER";
+
+        if (isBoss) {
+            titleElement.innerHTML = "⚠️ EINDBAAS GEVECHT ⚠️";
+            titleElement.style.color = "var(--neon-red)";
+        } else {
+            titleElement.innerText = title + " (Missie " + (missionsCompleted + 1) + "/" + missionsTarget + ")";
+            titleElement.style.color = "var(--text-color)";
+        }
+
+        document.getElementById('grid').innerHTML = '';
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('user-input').value = '';
+        document.getElementById('input-area').style.display = 'block';
+        document.getElementById('instruction').style.color = 'var(--neon-yellow)';
+
+        document.getElementById('next-level-btn').classList.add('hidden');
+        document.getElementById('finish-series-btn').classList.add('hidden');
+
+        renderInitialGrid();
+        calculateSteps();
+        
+        executeNextInstruction();
+    }
+
+    function addToGrid(row, col, content, isLine = false) {
+        const grid = document.getElementById('grid');
+        const div = document.createElement('div');
+        div.style.gridRow = row + 1;
+        div.style.gridColumn = col;
+        if (isLine) {
+            div.className = 'line';
+        } else {
+            div.className = 'cell';
+            div.innerText = content;
+        }
+        grid.appendChild(div);
+    }
+
+    function renderInitialGrid() {
+        addToGrid(0, 5, divisor);
+        addToGrid(0, 6, "/");
+        digits.forEach((d, i) => {
+            addToGrid(0, 7 + i, d);
+        });
+        addToGrid(0, 7 + digits.length, "\\");
+    }
+
+    function calculateSteps() {
+        steps = [];
+        let tempRem = 0;
+        let p = 0;
+        let answerStartCol = 7 + digits.length + 1; 
+        let answerOffset = 0;
+        let workRow = 1;
+
+        while (p < digits.length) {
+            let d = digits[p];
+            let currentNum = (tempRem * 10) + d;
+            
+            if (p === 0 && Math.floor(currentNum / divisor) === 0) {
+                p++;
+                let d2 = digits[p];
+                currentNum = (currentNum * 10) + d2;
+            }
+
+            let q = Math.floor(currentNum / divisor);
+            
+            steps.push({
+                type: 'divide',
+                question: `Hoe vaak past ${divisor} in ${currentNum}?`,
+                expected: q,
+                gridRow: 0,
+                gridCol: answerStartCol + answerOffset
+            });
+            answerOffset++;
+
+            let product = q * divisor;
+            let alignCol = 7 + p; 
+            
+            steps.push({
+                type: 'multiply',
+                question: `${q} x ${divisor} = ?`,
+                expected: product,
+                gridRow: workRow,
+                alignRightCol: alignCol
+            });
+
+            let numLength = product.toString().length;
+            let maxLen = Math.max(numLength, currentNum.toString().length);
+
+            steps.push({ 
+                type: 'line', 
+                gridRow: workRow + 1, 
+                alignRightCol: alignCol,
+                width: maxLen 
+            });
+            
+            workRow += 2;
+
+            let diff = currentNum - product;
+            
+            steps.push({
+                type: 'subtract',
+                question: `${currentNum} - ${product} = ?`,
+                expected: diff,
+                gridRow: workRow,
+                alignRightCol: alignCol
+            });
+            
+            tempRem = diff;
+
+            if (p < digits.length - 1) {
+                p++;
+                let nextDigit = digits[p];
+                let targetCol = 7 + p;
+
+                steps.push({
+                    type: 'connectorLine',
+                    gridCol: targetCol,
+                    startRow: 0,
+                    endRow: workRow
+                });
+
+                steps.push({
+                    type: 'bringDown',
+                    question: `Haal ${nextDigit} naar beneden (volg de blauwe lijn). Welk getal ontstaat er?`, 
+                    expected: (tempRem * 10) + nextDigit, 
+                    renderVal: nextDigit, 
+                    gridRow: workRow, 
+                    gridCol: targetCol 
+                });
+            } else {
+                p++;
+            }
+
+            workRow++; 
+        }
+
+        if (tempRem > 0) {
+            steps.push({
+                type: 'remainder',
+                question: `De berekening is bijna klaar. Wat is de rest?`,
+                expected: tempRem,
+                gridRow: 0,
+                gridCol: answerStartCol + answerOffset
+            });
+        }
+
+        // --- NIEUW: Vraag om het eindantwoord ---
+        steps.push({
+            type: 'finalCheckQuotient',
+            question: "De som is klaar! Typ nu het volledige antwoord (zonder rest):",
+            expected: quotient,
+            gridRow: 0,
+            gridCol: 0 
+        });
+
+        if (remainder > 0) {
+            steps.push({
+                type: 'finalCheckRemainder',
+                question: "En wat is de rest?",
+                expected: remainder,
+                gridRow: 0,
+                gridCol: 0
+            });
+        }
+    }
+
+    function executeNextInstruction() {
+        const feedback = document.getElementById('feedback');
+        feedback.innerText = "";
+        const inputField = document.getElementById('user-input');
+        inputField.value = "";
+        inputField.focus();
+
+        if (steps.length === 0) {
+            finishGame();
+            return;
+        }
+
+        const step = steps[0];
+        document.getElementById('instruction').innerText = step.question;
+        
+        // Verander kleur van instructie als het de eindvragen zijn
+        if (step.type === 'finalCheckQuotient' || step.type === 'finalCheckRemainder') {
+             document.getElementById('instruction').style.color = "var(--neon-green)";
+        } else {
+             document.getElementById('instruction').style.color = "var(--neon-yellow)";
+        }
+
+        if (step.type === 'line') {
+            const grid = document.getElementById('grid');
+            const line = document.createElement('div');
+            line.className = 'line';
+            line.style.gridRow = step.gridRow + 1;
+            
+            let startCol = step.alignRightCol - step.width + 1;
+            let endCol = step.alignRightCol + 1;
+            
+            line.style.gridColumn = `${startCol} / ${endCol}`;
+            grid.appendChild(line);
+            steps.shift();
+            executeNextInstruction();
+        }
+        else if (step.type === 'connectorLine') {
+            const grid = document.getElementById('grid');
+            const connector = document.createElement('div');
+            connector.className = 'vertical-connector';
+            connector.style.gridRow = `${step.startRow + 2} / ${step.endRow + 1}`;
+            connector.style.gridColumn = step.gridCol;
+            grid.appendChild(connector);
+            
+            steps.shift(); 
+            executeNextInstruction(); 
+        }
+    }
+
+    function checkStep() {
+        const inputField = document.getElementById('user-input');
+        const input = parseInt(inputField.value);
+        const step = steps[0];
+        const feedback = document.getElementById('feedback');
+
+        if (isNaN(input)) return;
+
+        if (input === step.expected) {
+            feedback.className = "feedback success";
+            feedback.innerText = "Correct!";
+            
+            if (step.type === 'divide') {
+                addToGrid(step.gridRow, step.gridCol, input);
+            } 
+            else if (step.type === 'multiply' || step.type === 'subtract') {
+                let s = input.toString();
+                for(let i=0; i<s.length; i++) {
+                    addToGrid(step.gridRow, step.alignRightCol - (s.length - 1) + i, s[i]);
+                }
+            } 
+            else if (step.type === 'bringDown') {
+                addToGrid(step.gridRow, step.gridCol, step.renderVal);
+            }
+            else if (step.type === 'remainder') {
+                addToGrid(step.gridRow, step.gridCol, "r");
+                addToGrid(step.gridRow, step.gridCol + 1, input);
+            }
+            // Bij finalCheckQuotient en finalCheckRemainder hoeven we niets te tekenen
+
+            steps.shift();
+            setTimeout(executeNextInstruction, 400);
+
+        } else {
+            feedback.className = "feedback";
+            feedback.innerText = "Fout, probeer opnieuw.";
+        }
+    }
+
+    function finishGame() {
+        document.getElementById('input-area').style.display = 'none';
+        
+        missionsCompleted++;
+        updateProgressBar(); 
+
+        const rocket = document.getElementById('rocket-container');
+        rocket.classList.add('launch');
+
+        document.querySelectorAll('.star').forEach(s => {
+            s.style.transition = 'top 1s ease-in';
+            s.style.top = '110vh';
+        });
+
+        setTimeout(() => {
+            document.querySelectorAll('.star').forEach(s => {
+                s.style.transition = 'none';
+                s.style.top = Math.random() * 100 + 'vh';
+            });
+        }, 5000);
+
+        if (missionsCompleted >= missionsTarget) {
+            document.getElementById('instruction').innerText = "PLANEET BEREIKT! MISSIE VOLTOOID!";
+            document.getElementById('instruction').style.color = "var(--neon-green)";
+            document.getElementById('finish-series-btn').classList.remove('hidden');
+        } else {
+            document.getElementById('instruction').innerText = "Missie Voltooid! Op naar de volgende.";
+            document.getElementById('instruction').style.color = "var(--neon-blue)";
+            document.getElementById('next-level-btn').classList.remove('hidden');
+        }
+    }
+
+    document.getElementById('user-input').addEventListener("keypress", function(event) {
+        if (event.key === "Enter") checkStep();
+    });
+    
+    document.getElementById('extract-divisor').addEventListener("keypress", function(event) {
+        if (event.key === "Enter") checkStoryInput();
+    });
+
+    createStars();
+
+</script>
+</body>
+</html>
